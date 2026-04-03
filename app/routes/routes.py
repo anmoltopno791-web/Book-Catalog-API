@@ -159,3 +159,31 @@ def update_book(book_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': 'Failed to update book', 'details': str(e)}), 500
+
+# ================= DELETE ================
+@books_bp.route('/<int:book_id>', methods=['DELETE'])
+def delete_book(book_id):
+    book = Book.query.get(book_id)
+    if not book:
+        return jsonify({'error': f'Book with id {book_id} not found'}), 404
+
+    try:
+        db.session.delete(book)
+        db.session.commit()
+        return jsonify({'message': f'Book with id {book_id} deleted successfully'}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Failed to delete book', 'details': str(e)}), 500
+
+# ================== ERROR HANDLERS ================
+@books_bp.errorhandler(404)
+def bad_request(error):
+    return jsonify({'error': 'Bad request', 'details': str(error)}), 400
+
+@books_bp.error_handler(404)
+def not_found(error):
+    return jsonify({'error', 'Resource not found'}), 404
+
+@books_bp.errorhandler(500)
+def internal_error(error):
+    return jsonify({'error': 'Internal server error'}), 500
