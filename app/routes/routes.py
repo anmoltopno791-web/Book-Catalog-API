@@ -44,3 +44,50 @@ def create_book():
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': 'Failed to create book', 'details': str(e)}), 500
+
+# ================= READ ALL OPTIONAL FILTERS ================
+@books_bp.route('', methods=['GET'])
+def get_books():
+    """Get all books with optinal filtering by title, author, genre, or availability."""
+    try:
+        query = Book.query
+
+        # Filter by title
+        title = request.args.get('title')
+        if title:
+            query = query.filter(Book.title.ilike(f'%{title}%'))
+
+        # Filter by author
+        author = request.args.get('author')
+        if author:
+            query = query.filter(Book.author.ilike(f'%{author}%'))
+
+        # Filter by genre
+        genre = request.args.get('genre')
+        if genre:
+            query = query.filter(Book.genre.ilike(f'%{genre}%'))
+
+        # Filter by availability
+        availability = request.args.get('availability')
+        if availability:
+            avail_bool = availability.lower() in ['true', '1', 'yes']
+            query = query.filter(Book.availability == avail_bool)
+
+        # Pagination
+        page = request.args.get('page', 1, type==int)
+        per_page = request.args.get('perPage', 10, type=int)
+
+        # Execute query with pagination
+        paginated = query.paginate(page=page, per_page=per_page, error_out=False)
+
+        return jsonify({
+            'books': [book.to_dict() for book in paginated.items],
+            'pagination': {
+                'page': page,
+                'perPage': per_page,
+                'total': paginated.total,
+                'pages': paginated.pages
+            }
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Failed to retrieve books', 'details': str(e)}), 500
