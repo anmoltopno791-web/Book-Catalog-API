@@ -1,8 +1,8 @@
 from flask import Blueprint, request, jsonify
-from models import db, Book
+from app.models import db, Book
 from sqlalchemy import or_
 
-books_bp = Blueprint('books', __name__, url_prefix='api/books')
+books_bp = Blueprint('books', __name__, url_prefix='/api/books')
 
 # ================ CREATE ================
 @books_bp.route('', methods=['POST'])
@@ -180,9 +180,9 @@ def delete_book(book_id):
 def bad_request(error):
     return jsonify({'error': 'Bad request', 'details': str(error)}), 400
 
-@books_bp.error_handler(404)
+@books_bp.errorhandler(404)
 def not_found(error):
-    return jsonify({'error', 'Resource not found'}), 404
+    return jsonify({'error': 'Resource not found'}), 404
 
 @books_bp.errorhandler(500)
 def internal_error(error):
