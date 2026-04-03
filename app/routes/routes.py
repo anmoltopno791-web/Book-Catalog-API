@@ -91,3 +91,37 @@ def get_books():
         }), 200
     except Exception as e:
         return jsonify({'error': 'Failed to retrieve books', 'details': str(e)}), 500
+
+# ================= READ SINGLE ================
+@books_bp.route('/<int:book_id>', methods=['GET'])
+def get_book(book_id):
+    book = Book.query.get(book_id)
+    if not book:
+        return jsonify({'error': f'Book with id {book_id} not found'}), 404
+    return jsonify(book.to_dict()), 200
+
+# ================== SEARCH ================
+@books_bp.route('/search', methods=['GET'])
+def search_books():
+    """Search books by title or author using a single query parameter."""
+    query_param = request.args.get('q')
+    if not query_param:
+        return jsonify({'error': 'Query parameter "q" is required'}), 400
+
+    try:
+        search_term = f'%{query_param}%'
+        books = Book.query.filter(
+            or_(
+                Book.title.ilike(search_term),
+                Book.author.ilike(search_term)
+            )
+        ).all()
+
+        return jsonify({
+            'query': query_param,
+            'count': len(books),
+            'books': [book.to_dict() for book in books]
+        }), 200
+    except Exception as e:
+        return jsonify({'error': 'Search failed', 'details': str(e)}), 500
+
