@@ -125,3 +125,37 @@ def search_books():
     except Exception as e:
         return jsonify({'error': 'Search failed', 'details': str(e)}), 500
 
+# ================= UPDATE ================
+@books_bp.route('/<int:book_id>', methods=['PUT'])
+def update_book(book_id):
+    book = Book.query.get(book_id)
+    if not book:
+        return jsonify({'error': f'Book with id {book_id} not found'}), 404
+
+    data = request.get_json()
+    if not data:
+        return jsonify({'error': 'Request body is required'}), 400
+
+    try:
+        # Update fields if provided
+        if 'title' in data and data['title']:
+            book.title = data['title'].strip()
+        if 'author' in data and data['author']:
+            book.author = data['author'].strip()
+        if 'genre' in data and data['genre']:
+            book.genre = data['genre'].strip()
+        if 'publicationYear' in data and data['publicationYear']:
+            pub_year = int(data['publicationYear'])
+            if pub_year < 0 or pub_year > 2100:
+                return jsonify({'error': 'publicationYear must be between 0 and 2100'}), 400
+            book.publicationYear = pub_year
+        if 'availability' in data:
+            book.availability = bool(data['availability'])
+
+        db.session.commit()
+        return jsonify(book.to_dict()), 200
+    except ValueError:
+        return jsonify({'error': 'publicationYear must be an integer'}), 400
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update book', 'details': str(e)}), 500
